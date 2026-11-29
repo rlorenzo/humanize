@@ -1,6 +1,6 @@
 # humanize
 
-> Anti-slop framework for Claude Code. Skill + scorer + agent + hook + always-on rule. Strips 36 AI-writing patterns. Domain-aware (academic / docs / blog / commit). Extends [blader/humanizer](https://github.com/blader/humanizer) (synced at v4.0.0).
+> Anti-slop framework for Claude Code: skill, scorer, agent, hook, and always-on rule. Flags 36 AI-writing patterns, with separate profiles for academic, docs, blog, and commit text. Extends [blader/humanizer](https://github.com/blader/humanizer) (synced at v4.0.0).
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Compatible: Claude Code](https://img.shields.io/badge/Compatible-Claude%20Code-blue)](https://claude.ai/claude-code)
@@ -121,13 +121,11 @@ no file-based scorer has), per 100 words.
 A long clean draft and a short one score the same. That is a claim about writing
 quality, and nothing more.
 
-It is **not** a prediction about any AI detector. [Pangram](https://www.pangram.com/),
-which trains on the phrase distributions of specific models rather than on
-perplexity, detects at roughly 18% where perplexity-and-burstiness detectors sit
-near 0.24% — and clearing this catalogue does not move that number, because the two
-are measuring different things. A score of 0 means these 35 patterns are absent. It
-does not mean text will pass a classifier, and nothing here should be relied on as
-though it did.
+It is **not** a prediction about any AI detector. Detectors such as
+[Pangram](https://www.pangram.com/) and GPTZero use trained classifiers, not this
+pattern list, and clearing the catalogue does not predict how they score. A score of
+0 means these 35 patterns are absent. It does not mean text will pass a classifier,
+and nothing here should be relied on as though it did.
 
 [DETECTION_ROBUSTNESS.md](DETECTION_ROBUSTNESS.md) has the detector landscape and the
 argument in full. It is worth reading before trusting any score, including this one.
@@ -249,7 +247,7 @@ The blader/humanizer skill is excellent but **passive only** — Claude only hum
 
 `humanize` closes the loop:
 
-- The **rule** in `~/.claude/CLAUDE.md` puts the directive into every session prompt.
+- The **rule** in `~/.claude/rules/10-anti-slop.md` puts the directive into every session prompt.
 - The **hook** catches AI patterns at write-time, before they're committed.
 - The **scorer** gives a number you can grep in CI and pre-commit.
 - The **subagent** does the heavy review on demand.
