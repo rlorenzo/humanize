@@ -40,7 +40,7 @@ New extensions (#27-36):
 | 35 | Dissertation-grade hedging where stance is required | Academic-only |
 | 36 | Padding and signposting ("It is worth noting", "To summarise") | Length without content |
 
-## Install (Claude Code plugin — recommended)
+## Install (Claude Code plugin, recommended)
 
 ```
 /plugin marketplace add rlorenzo/humanize
@@ -127,7 +127,7 @@ pattern list, and clearing the catalogue does not predict how they score. A scor
 0 means these 35 patterns are absent. It does not mean text will pass a classifier,
 and nothing here should be relied on as though it did.
 
-[DETECTION_ROBUSTNESS.md](DETECTION_ROBUSTNESS.md) has the detector landscape and the
+[DETECTION_ROBUSTNESS.md](DETECTION_ROBUSTNESS.md) covers the detectors and the
 argument in full. It is worth reading before trusting any score, including this one.
 
 The defensible reason to use this tool is the one the always-on rule argues for:
@@ -154,29 +154,29 @@ flags:           none
 ```
 
 **Read the sentence CV. It is the only metric here that carries a threshold**
-(want >= 0.55, or >= 0.50 with `--profile=esl` — that offset is an untested
+(want >= 0.55, or >= 0.50 with `--profile=esl`; that offset is an untested
 allowance for non-native writers, not a second calibrated bar). The other four are printed as
 diagnostics with nothing asserted about them.
 
 The composite `signature_score` was tested against two labelled corpora and
 **retired in 2.0.0**. `sentence_cv` is the only one of its five inputs that
-cleared the bar on both — separation AUC against a bar of 0.65, set before any
+cleared the bar on both: separation AUC against a bar of 0.65, set before any
 result was seen:
 
 | metric | HC3 | RAID | RAID chat-only | |
 |---|---|---|---|---|
 | `sentence_cv` | 0.764 | 0.663 | 0.720 | kept |
-| `lexical_diversity` | 0.672 | 0.575 | 0.582 | retired — reverses sign between corpora |
+| `lexical_diversity` | 0.672 | 0.575 | 0.582 | retired: reverses sign between corpora |
 | `function_word_ratio` | 0.600 | 0.553 | 0.576 | retired |
 | `subordinate_density` | 0.518 | 0.514 | 0.590 | retired |
-| `paragraph_cv` | — | — | — | retired — untestable on either corpus |
+| `paragraph_cv` | n/a | n/a | n/a | retired: untestable on either corpus |
 
 Measured on 4,330 length-matched HC3 documents and 4,867 RAID human/AI pairs
 sharing a source text, over eight domains and eleven generators.
 
-`sentence_cv` separates best against instruction-tuned generators — 0.809 for
+`sentence_cv` separates best against instruction-tuned generators (0.809 for
 cohere-chat, 0.789 for gpt4, 0.785 for mistral-chat, 0.777 for chatgpt, against
-0.550-0.617 for the weakest base models — which is the regime this tool is
+0.550-0.617 for the weakest base models), which is the regime this tool is
 actually pointed at. It is not a clean base-versus-chat split: cohere, a base
 model, reaches 0.713 and beats two of the chat models. The module docstring
 carries the detail, and
@@ -203,7 +203,7 @@ you install one (for example `brew install python`) and restart Claude Code.
 
 The hook auto-fires after any `.md` / `.tex` Edit/Write and warns when the score exceeds 10, or when a file of at least 10 sentences has uniform sentence lengths (`sentence_cv` under its target). Tune the score with `HUMANIZE_THRESHOLD=20` in your shell.
 
-The hook stays silent to Claude otherwise, including when it fails — a scoring bug must never block a write. That silence hid a real bug once, so set `HUMANIZE_DEBUG=1` to see on stderr what it decided and why:
+The hook stays silent to Claude otherwise, including when it fails: a scoring bug must never block a write. That silence hid a real bug once, so set `HUMANIZE_DEBUG=1` to see on stderr what it decided and why:
 
 ```bash
 $ HUMANIZE_DEBUG=1 echo '{"tool_input":{"file_path":"draft.md"}}' | ~/.claude/hooks/humanize-post-write.sh
@@ -229,7 +229,7 @@ Drop a sample of your own writing and the skill will match your rhythm, vocabula
 [paste AI-generated draft]
 ```
 
-## Domain profiles — at a glance
+## Domain profiles at a glance
 
 | Pattern | academic | docs | blog | commit |
 |---|---|---|---|---|
@@ -243,7 +243,7 @@ Drop a sample of your own writing and the skill will match your rhythm, vocabula
 
 ## Why six layers?
 
-The blader/humanizer skill is excellent but **passive only** — Claude only humanises when you type `/humanizer`. Every other write goes through unfiltered. AI slop compounds across sessions because future sessions index "this is how we write here."
+The blader/humanizer skill is excellent but **passive only**: Claude only humanises when you type `/humanizer`. Every other write goes through unfiltered. AI slop compounds across sessions because future sessions index "this is how we write here."
 
 `humanize` closes the loop:
 
@@ -258,9 +258,9 @@ The blader/humanizer skill is excellent but **passive only** — Claude only hum
 
 This work would not exist without:
 
-- [blader/humanizer](https://github.com/blader/humanizer) — MIT, the foundation
-- [Wikipedia: Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) — pattern catalog
-- [WikiProject AI Cleanup](https://en.wikipedia.org/wiki/Wikipedia:WikiProject_AI_Cleanup) — maintains the source
+- [blader/humanizer](https://github.com/blader/humanizer): MIT, the foundation
+- [Wikipedia: Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing): pattern catalog
+- [WikiProject AI Cleanup](https://en.wikipedia.org/wiki/Wikipedia:WikiProject_AI_Cleanup): maintains the source
 
 ## Changelog
 
@@ -269,11 +269,11 @@ marketplace or clone install can pin to a tag.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
 
 ## Credits
 
-Original author: Kimal Honour Djam ([@kimhons](https://github.com/kimhons)) — the
+Original author: Kimal Honour Djam ([@kimhons](https://github.com/kimhons)): the
 six-layer design, and patterns 27-35. Pattern 36 was added in this fork.
 
 Patterns 1-26 come from [blader/humanizer](https://github.com/blader/humanizer),
