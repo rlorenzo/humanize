@@ -1,0 +1,13 @@
+This work extends and builds upon:
+
+  blader/humanizer (https://github.com/blader/humanizer)
+  Copyright (c) blader, MIT License
+
+The 29 base writing patterns and the audit-pass concept derive from that
+project. New contributions in this fork (9 additional patterns, 4 domain
+profiles, the scorer, the hook, the agent, the always-on rule integration) are
+copyright (c) 2026 Kimal Honour Djam.
+
+The pattern catalog itself originates with the Wikipedia community at
+https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing (CC BY-SA 4.0),
+maintained by WikiProject AI Cleanup.
