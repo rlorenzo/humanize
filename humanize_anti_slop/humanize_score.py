@@ -8,13 +8,13 @@ Lower score = more human. Threshold convention:
    10-20  obvious patterns, needs editing
    20-100 heavy slop, rewrite
 
-WHAT THE SCORE DOES NOT MEAN: it is a weighted rate of the 35 scorable patterns in
-this catalogue (36 total; #26 needs conversation context no file-based scorer has),
+WHAT THE SCORE DOES NOT MEAN: it is a weighted rate of the 38 scorable patterns in
+this catalogue (39 total; #26 needs conversation context no file-based scorer has),
 per 100 words, not a raw count of hits. That is a claim about writing quality, not a
 prediction about any AI detector. Pangram, which trains on Claude's actual phrase
 distributions, detects at roughly 18% where detectors built on perplexity and
 burstiness sit near 0.24%. Clearing this catalogue does not move that number, and a
-score of 0 guarantees nothing except that these 35 patterns are absent. See
+score of 0 guarantees nothing except that these 38 patterns are absent. See
 DETECTION_ROBUSTNESS.md.
 
 Pure Python, zero dependencies. Requires Python 3.14+.
@@ -40,12 +40,13 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-# ---- Pattern definitions (35 scorable patterns) --------------------------------
+# ---- Pattern definitions (38 scorable patterns) --------------------------------
 
 # Numbered as in blader/humanizer v5.0.0 (1-25, strongest first; #26 is omitted, see
-# below) plus this fork's extensions (27-36). Most are regexes, listed here; #7, #24,
-# #32 and the title-case half of #20 are counted by functions, listed in HEURISTICS.
-# #19 and #20 each have two parts with their own names and weights.
+# below), this fork's extensions (27-36), and clarity checks from WebAIM (37-39).
+# Most are regexes, listed here; #7, #24, #32, #37, the title-case half of #20 and
+# the long-title half of #38 are counted by functions, listed in HEURISTICS.
+# #19, #20 and #38 each have two parts with their own names and weights.
 # profile_carveouts maps profile -> multiplier (1.0 default; 0.0 disables; 0.5 reduces).
 
 
@@ -477,6 +478,34 @@ PATTERNS: list[Pattern] = [
         weight=1.5,
         profile_carveouts={"academic": 0.5},
     ),
+    # ---- G. Clarity (37-39), from WebAIM's "Tips for Writing Clearly and Simply"
+    # (2026-12-18). These are clarity problems more than AI tells, so they carry low
+    # weights. #37, the hedge cluster, is counted by a function (see HEURISTICS).
+    # 38 Headings that do not help the reader find anything. A bare "Introduction" or
+    # "Conclusion" is required by IMRaD, so academic text is exempt. The long-title
+    # half of #38 is a heuristic.
+    Pattern(
+        38,
+        "generic_headings",
+        _re(
+            r"^[ \t]*#{1,6}[ \t]+(?:\d+\.?[ \t]+)?(?:introduction|conclusions?|overview|"
+            r"summary|background|final thoughts|closing thoughts|wrapping up|"
+            r"miscellaneous|misc|details|general)[ \t]*:?[ \t]*$",
+            re.IGNORECASE | re.MULTILINE,
+        ),
+        weight=0.5,
+        profile_carveouts={"academic": 0.0, "commit": 0.0},
+    ),
+    # 39 Vague quantities where a number would do ("we sold a lot more tickets").
+    Pattern(
+        39,
+        "vague_quantities",
+        _re(
+            r"\b(a lot (?:more|less|fewer|of)|lots of|tons of|a great deal (?:more|of)|"
+            r"countless|numerous|a (?:huge|large|vast|significant) (?:number|amount) of)\b"
+        ),
+        weight=0.5,
+    ),
 ]
 
 
@@ -659,12 +688,46 @@ def count_polysyndetic_tripleting(text: str) -> int:
     return count
 
 
+# WebAIM's examples of hedging that undermines a message. "perhaps" and "tends to"
+# are left out: Wikipedia and upstream both count them as human habits.
+_HEDGE_RE = re.compile(
+    r"\b(maybe|kind of|sort of|probably|somewhat|practically|more or less)\b", re.I
+)
+_HEDGES_PER_PARAGRAPH = 3
+
+
+def count_hedge_clusters(text: str) -> int:
+    """#37. Paragraphs carrying three or more hedging qualifiers.
+
+    One "probably" is honest uncertainty. Three in a paragraph is the writer
+    backing away from every claim, which is the habit WebAIM's tip is about.
+    """
+    return sum(
+        1
+        for para in _PARAGRAPH_SPLIT_RE.split(text)
+        if len(_HEDGE_RE.findall(para)) >= _HEDGES_PER_PARAGRAPH
+    )
+
+
+_TITLE_RE = re.compile(r"^[ \t]*#[ \t]+(.+?)[ \t#]*$", re.MULTILINE)
+# WebAIM: a good title is concise, "such as fewer than 10 words".
+_TITLE_MAX_WORDS = 9
+
+
+def count_long_title(text: str) -> int:
+    """#38. 1 if the document's first level-one heading runs to 10 words or more."""
+    title = _TITLE_RE.search(text)
+    return int(bool(title) and len(title.group(1).split()) > _TITLE_MAX_WORDS)
+
+
 # Patterns whose counts come from a function rather than a regex: (id, name, count, weight).
 HEURISTICS = (
     (7, "repeated_openings", count_repeated_openings, 0.5),
     (20, "title_case_headings", count_title_case_headings, 0.7),
     (24, "repeated_heading", count_fragmented_headers, 1.0),
     (32, "polysyndetic_tripleting", count_polysyndetic_tripleting, 1.5),
+    (37, "hedge_clusters", count_hedge_clusters, 1.0),
+    (38, "long_title", count_long_title, 0.5),
 )
 
 # Upper bound (exclusive) of each score band, lowest first.
@@ -912,11 +975,11 @@ def run_hook(as_json: bool = False) -> int:
 
 
 # Printed under every human-readable score. A number this tool calls "clean" is a
-# statement about 35 scorable patterns and nothing else -- see DETECTION_ROBUSTNESS.md
+# statement about 38 scorable patterns and nothing else -- see DETECTION_ROBUSTNESS.md
 # for why a classifier trained on Claude's phrase distributions is a different
 # question entirely. Deliberately absent from --json: machines do not misread a
 # verdict, people do.
-SCORE_SCOPE = "35 scorable patterns, not detector evasion — see DETECTION_ROBUSTNESS.md"
+SCORE_SCOPE = "38 scorable patterns, not detector evasion — see DETECTION_ROBUSTNESS.md"
 
 
 def main(argv: list[str] | None = None) -> int:

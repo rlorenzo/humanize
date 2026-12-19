@@ -63,16 +63,18 @@ EXEMPLARS = {
     "methodology_pseudo": (34, "A careful evaluation was performed."),
     "dissertation_hedging": (35, "It can be argued that this has advantages."),
     "padding_signposts": (36, "It is worth noting that this affects every caller."),
+    "generic_headings": (38, "## Overview\n\nThe plugin has three parts."),
+    "vague_quantities": (39, "We sold a lot more tickets this year."),
 }
 
 
-def test_pattern_ids_are_1_to_36_with_unique_names():
+def test_pattern_ids_are_1_to_39_with_unique_names():
     catalogue = [(p.pid, p.name) for p in hs.PATTERNS] + [h[:2] for h in hs.HEURISTICS]
     # Pattern 26 (upstream, context-dependent) is not scorable, so it has no id here.
-    assert {pid for pid, _ in catalogue} == set(range(1, 37)) - {26}
-    # #19 and #20 each have two parts; every other id has one.
-    assert len(catalogue) == 37
-    assert len({name for _, name in catalogue}) == 37
+    assert {pid for pid, _ in catalogue} == set(range(1, 40)) - {26}
+    # #19, #20 and #38 each have two parts; every other id has one.
+    assert len(catalogue) == 41
+    assert len({name for _, name in catalogue}) == 41
 
 
 @pytest.mark.parametrize(
@@ -796,3 +798,57 @@ def test_hook_warns_on_uniform_pacing_under_the_score_threshold(tmp_path):
 def test_pacing_needs_a_full_draft():
     """Under MIN_PACING_SENTENCES the statistic is noise, so short files never flag."""
     assert hs.pacing_flag("One short line here. Another short line here.") is None
+
+
+# ---- Clarity checks from WebAIM (37-39) ----
+
+
+def test_three_hedges_in_a_paragraph_is_a_cluster():
+    text = "It is probably fine. It maybe helps, and it is kind of faster."
+    assert hs.score_text(text)["breakdown"].get("hedge_clusters") == 1
+
+
+def test_hedges_spread_across_paragraphs_are_not_a_cluster():
+    text = "It is probably fine.\n\nIt maybe helps.\n\nIt is kind of faster."
+    assert "hedge_clusters" not in hs.score_text(text)["breakdown"]
+
+
+def test_perhaps_is_not_counted_as_a_hedge():
+    text = "Perhaps it works. Perhaps not. It probably does."
+    assert "hedge_clusters" not in hs.score_text(text)["breakdown"]
+
+
+@pytest.mark.parametrize(
+    "heading", ["## Introduction", "### 2. Conclusion", "## Final thoughts", "# Overview:"]
+)
+def test_generic_heading_is_flagged(heading):
+    text = f"{heading}\n\nThe parser handles CRLF now."
+    assert hs.score_text(text)["breakdown"].get("generic_headings") == 1
+
+
+@pytest.mark.parametrize(
+    "heading", ["## Introduction to the parser", "## Install the plugin", "Overview of results"]
+)
+def test_specific_heading_is_not_generic(heading):
+    text = f"{heading}\n\nThe parser handles CRLF now."
+    assert "generic_headings" not in hs.score_text(text)["breakdown"]
+
+
+def test_generic_headings_are_exempt_in_academic_profile():
+    result = hs.score_text("## Introduction\n\nWe measured 40 samples.", profile="academic")
+    assert result["weighted"].get("generic_headings", 0) == 0
+
+
+def test_title_of_ten_words_or_more_is_flagged():
+    text = "# How we cut our build time in half by caching every dependency\n\nIt worked."
+    assert hs.score_text(text)["breakdown"].get("long_title") == 1
+
+
+def test_short_title_and_long_subheadings_are_not_flagged():
+    text = "# Build caching\n\n## How we cut our build time in half by caching every dependency"
+    assert "long_title" not in hs.score_text(text)["breakdown"]
+
+
+@pytest.mark.parametrize("text", ["We sold 15% more tickets.", "Thanks, that helps."])
+def test_specific_quantities_are_not_vague(text):
+    assert "vague_quantities" not in hs.score_text(text)["breakdown"]

@@ -1,6 +1,6 @@
 # humanize
 
-> Anti-slop framework for Claude Code: skill, scorer, agent, hook, and always-on rule. Flags 36 AI-writing patterns, with separate profiles for academic, docs, blog, and commit text. Extends [blader/humanizer](https://github.com/blader/humanizer) (synced at v5.0.0).
+> Anti-slop framework for Claude Code: skill, scorer, agent, hook, and always-on rule. Flags 36 AI-writing patterns and 3 clarity problems, with separate profiles for academic, docs, blog, and commit text. Extends [blader/humanizer](https://github.com/blader/humanizer) (synced at v5.0.0).
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Compatible: Claude Code](https://img.shields.io/badge/Compatible-Claude%20Code-blue)](https://claude.ai/claude-code)
@@ -21,7 +21,7 @@
 
 Plus four **domain profiles** (academic, docs, blog, commit) with their own carve-outs. Em-dashes are fine in scientific prose. Passive voice is correct in IMRaD methods. Vague attributions are flagged hard in academic but allowed (with citation) in docs. The framework adapts.
 
-## What it detects (36 patterns)
+## What it detects (39 patterns)
 
 Inherits 26 from [blader/humanizer](https://github.com/blader/humanizer) v5.0.0, ordered strongest first in six groups: staging instead of stating (not-X-but-Y contrasts, one-line closers, staged openers), rhythm by rule (forced triads, dashes), inflation and borrowed authority, formatting by rule, leftovers from the chat, and writing for the wrong reader (a reply that re-explains context the other person already has). Summaries in [SKILL.md](SKILL.md), full text with before/after in [patterns/core.md](patterns/core.md). Upstream's "what to protect" rules come first: direct quotes are copied exactly, the writer's conclusion keeps its strength, and informal text (chats, rants, reviews) is left alone unless two unrelated tells show up together.
 
@@ -39,6 +39,16 @@ New extensions (#27-36):
 | 34 | Methodology pseudo-precision ("careful", "rigorous", "comprehensive") | Self-praise without specifics |
 | 35 | Dissertation-grade hedging where stance is required | Academic-only |
 | 36 | Padding and signposting ("It is worth noting", "To summarise") | Length without content |
+
+Clarity checks (#37-39), from WebAIM's [Tips for Writing Clearly and Simply](https://webaim.org/blog/tips-for-writing-clearly-and-simply/). People write these too, so they carry low weights:
+
+| # | Pattern | Why it matters |
+|---|---|---|
+| 37 | Hedge clusters (three or more of "maybe", "kind of", "probably"… in a paragraph) | Backs away from every claim |
+| 38 | Generic headings ("Overview", "Conclusion") and titles of 10+ words | Readers cannot skim to what they need |
+| 39 | Vague quantities ("a lot more", "numerous") | The reader guesses at a number you have |
+
+WebAIM's other tips (logical order, lists and tables, reading aloud, rewriting instead of patching) need judgment, so they live in the skill's process, not the scorer. Its advice to use transition words is not enforced: "Additionally" and "Furthermore" are §12 tells.
 
 ## Install (Claude Code plugin, recommended)
 
@@ -108,7 +118,7 @@ want it:
 $ python ~/.claude/skills/humanize/scripts/humanize_score.py STAGE3/MANUSCRIPT.md
 humanize_score: 8.4/100  (minor_residue)
 profile:        academic  (3,420 words)
-scope:          35 scorable patterns, not detector evasion — see DETECTION_ROBUSTNESS.md
+scope:          38 scorable patterns, not detector evasion — see DETECTION_ROBUSTNESS.md
 top offenders:
   - methodology_pseudo                weighted=12.50
   - inflated_significance             weighted=7.50
@@ -124,7 +134,7 @@ python humanize_score.py --json --profile=docs README.md
 
 ### What the score does not mean
 
-The number is a weighted rate of the 35 scorable patterns in this catalogue (36
+The number is a weighted rate of the 38 scorable patterns in this catalogue (39
 total; #26, re-explaining what the reader already knows, needs conversation context
 no file-based scorer has), per 100 words.
 A long clean draft and a short one score the same. That is a claim about writing
@@ -133,7 +143,7 @@ quality, and nothing more.
 It is **not** a prediction about any AI detector. Detectors such as
 [Pangram](https://www.pangram.com/) and GPTZero use trained classifiers, not this
 pattern list, and clearing the catalogue does not predict how they score. A score of
-0 means these 35 patterns are absent. It does not mean text will pass a classifier,
+0 means these 38 patterns are absent. It does not mean text will pass a classifier,
 and nothing here should be relied on as though it did.
 
 [DETECTION_ROBUSTNESS.md](DETECTION_ROBUSTNESS.md) covers the detectors and the
@@ -147,7 +157,7 @@ catching it at review.
 ### Statistical check
 
 `burstiness_check.py` measures what the pattern list structurally cannot: a draft
-can score clean on all 35 patterns and still read as machine-written because every
+can score clean on all 38 patterns and still read as machine-written because every
 sentence is the same length.
 
 ```bash
@@ -283,7 +293,7 @@ MIT. See [LICENSE](LICENSE).
 ## Credits
 
 Original author: Kimal Honour Djam ([@kimhons](https://github.com/kimhons)): the
-six-layer design, and patterns 27-35. Pattern 36 was added in this fork.
+six-layer design, and patterns 27-35. Patterns 36-39 were added in this fork.
 
 Patterns 1-26 come from [blader/humanizer](https://github.com/blader/humanizer),
 which draws them from Wikipedia's "Signs of AI writing".
