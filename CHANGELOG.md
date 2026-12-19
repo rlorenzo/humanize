@@ -47,6 +47,13 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   worth sharing", "the part nobody tells you about") counts under #4 (upstream v4.1.0).
 - **Scorer: "multifaceted" and "foster"** join the #12 vocabulary list, from
   Wikipedia's mid-2026 list.
+- **Three clarity checks, patterns 37-39**, from WebAIM's "Tips for Writing Clearly and
+  Simply" (2026-12-18). #37 counts paragraphs with three or more hedging qualifiers
+  ("maybe", "kind of", "probably", ...). #38 counts generic headings ("Overview",
+  "Conclusion"; exempt in `academic`) and a first-level title of 10 words or more. #39
+  counts vague quantities ("a lot more", "numerous"). People write these too, so all
+  carry low weights. The scorer now covers 38 of 39 patterns, and its `scope:` line
+  says so.
 
 ### Fixed
 

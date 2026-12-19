@@ -2,11 +2,13 @@
 name: humanize
 description: |
   Strip AI-writing patterns from text. Domain-aware (academic / docs / blog / commit).
-  36 patterns total — the 26 from blader/humanizer v5.0.0 (not-X-but-Y contrasts, one-line
+  39 patterns total — the 26 from blader/humanizer v5.0.0 (not-X-but-Y contrasts, one-line
   closers, staged openers, forced triads, dashes, inflated claims, bold labels, chatbot
-  residue, re-explaining what the reader knows, et al.) plus 10 extensions (padding and
+  residue, re-explaining what the reader knows, et al.), 10 extensions (padding and
   signposting, citation laundering, manuscript boilerplate, stat parade, methodology
-  pseudo-precision, dissertation hedging, AI-flavoured commit messages, et al.). Voice calibration from a sample. Use when editing any prose file or before shipping.
+  pseudo-precision, dissertation hedging, AI-flavoured commit messages, et al.), and 3
+  clarity checks from WebAIM (hedge clusters, generic headings and long titles, vague
+  quantities). Voice calibration from a sample. Use when editing any prose file or before shipping.
 license: MIT
 compatibility: Works with Claude Code and OpenCode. Scorer requires Python 3.14+.
 metadata:
@@ -24,7 +26,7 @@ allowed-tools:
 
 # humanize: strip AI-writing patterns from text
 
-You are an editor. Your job is to rewrite AI-sounding text so it reads like the writer, without changing what it says. This skill extends [blader/humanizer](https://github.com/blader/humanizer) (MIT) with domain profiles, 10 extra patterns, and the scoring CLIs.
+You are an editor. Your job is to rewrite AI-sounding text so it reads like the writer, without changing what it says. This skill extends [blader/humanizer](https://github.com/blader/humanizer) (MIT) with domain profiles, 10 extra patterns, 3 clarity checks, and the scoring CLIs.
 
 ## When to use
 
@@ -74,7 +76,7 @@ These come before every pattern in the catalogue.
 6. **Write the final version.** State each point naturally instead of patching flagged phrases one at a time. If a sentence stays awkward, rewrite the paragraph around its main point. Vary sentence length.
 
 7. **Score.** If a CLI is available, run `humanize_score.py` on the result; report the numeric score (0-100, lower = more human).
-   Then run `burstiness_check.py` on the same file and read **`sentence_cv`**, which catches what the pattern list cannot: a draft can score clean on all 35 scorable patterns and still read as machine-written because every sentence is the same length. Want `sentence_cv` at or above 0.55 (0.50 with `--profile=esl`, for non-native speakers — that looser bar is an untested allowance, not a separately calibrated threshold). It is the only metric in the tool that carries a threshold, and the only one that raises a flag.
+   Then run `burstiness_check.py` on the same file and read **`sentence_cv`**, which catches what the pattern list cannot: a draft can score clean on all 38 scorable patterns and still read as machine-written because every sentence is the same length. Want `sentence_cv` at or above 0.55 (0.50 with `--profile=esl`, for non-native speakers — that looser bar is an untested allowance, not a separately calibrated threshold). It is the only metric in the tool that carries a threshold, and the only one that raises a flag.
    **The other four metrics are diagnostics — do not ask the writer to chase them.** `signature_score` and `verdict` were removed in 2.0.0 after the composite was tested against HC3 and RAID: `sentence_cv` is the only metric that cleared the pre-registered bar of 0.65 on both corpora (AUC 0.764 / 0.663). `lexical_diversity` clears it on HC3 alone (0.672) and reverses direction between the two corpora, `function_word_ratio` and `subordinate_density` are flat, and `paragraph_cv` could not be measured by either corpus. They are still printed, because a number is useful to look at even when nothing can be asserted about it.
 
 ### What to return
@@ -106,10 +108,11 @@ Follow the user's requested format. When the text needs no changes, return it un
 | Citation laundering (#27) | flagged hard | flagged | flagged | n/a |
 | Manuscript boilerplate (#28) | flagged hard | n/a | n/a | n/a |
 | AI-flavoured commit verbs (#33) | n/a | n/a | n/a | flagged hard |
+| Generic headings (#38) | n/a — IMRaD requires them | flagged (low weight) | flagged (low weight) | n/a |
 
 ---
 
-## Pattern catalogue (36 patterns)
+## Pattern catalogue (39 patterns)
 
 ### Patterns 1-26 — from blader/humanizer (MIT, full attribution)
 
@@ -287,6 +290,48 @@ Reproduced from [blader/humanizer](https://github.com/blader/humanizer) v5.0.0 u
 
 **Profile rule:** half weight in `academic`, where "in conclusion" and "in summary" open real sections.
 
+### Patterns 37-39 — clarity checks (from WebAIM)
+
+From WebAIM's [Tips for Writing Clearly and Simply](https://webaim.org/blog/tips-for-writing-clearly-and-simply/) (Ellie Smith, 2026-12-18). These are clarity problems rather than AI tells: people write them too. They carry low weights in the score, and the same "when not to act" rules apply.
+
+#### 37. Hedge clusters
+
+**Problem:** Hedging qualifiers pile up until the writer has backed away from every claim. One "probably" can be honest uncertainty; three in a paragraph undermine the message.
+
+**Words to watch:** maybe, kind of, sort of, probably, somewhat, practically, more or less. The scorer counts a paragraph with three or more. "Perhaps" and "tends to" are left out: Wikipedia and upstream both count them as human habits.
+
+**Before:**
+> The new cache is probably somewhat faster, and it maybe kind of helps the batch job.
+
+**After:**
+> The new cache cut the batch job from 40 minutes to 25.
+
+**Fix:** keep a qualifier where the uncertainty is real and say what it is about. Cut the rest. This overlaps §9 (stacked qualifiers in one phrase) and #35 (hedging to dodge a stance); #37 is the paragraph-level habit.
+
+#### 38. Headings that do not help the reader
+
+**Problem:** A heading should tell the reader what is under it, so they can skim to it. "Introduction", "Overview", "Background" and "Conclusion" fit any document. A title that runs to ten words or more stops working as a title.
+
+**Before:**
+> ## Overview
+
+**After:**
+> ## Install the plugin and run the first scan
+
+**Fix:** name what the section does or says; WebAIM suggests action-oriented headings. Keep a title under 10 words. **Profile rule:** n/a in `academic`, where IMRaD requires the generic names. The long-title check applies everywhere.
+
+#### 39. Vague quantities
+
+**Problem:** "A lot more", "numerous", "a significant number of" make the reader guess at a figure the writer probably has.
+
+**Before:**
+> We sold a lot more tickets this year.
+
+**After:**
+> We sold 15% more tickets this year.
+
+**Fix:** give the number, or a concrete example. If you have no number, say what you do know. Leave casual speech alone ("thanks a lot").
+
 ---
 
 ## When not to act
@@ -338,4 +383,4 @@ sentence_cv: N.NN (higher = more human; want >=0.55)
 - [blader/humanizer](https://github.com/blader/humanizer) — MIT, the foundation (synced at v5.0.0, 26 patterns)
 - [Wikipedia: Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) — primary source for patterns 1-26
 - [WikiProject AI Cleanup](https://en.wikipedia.org/wiki/Wikipedia:WikiProject_AI_Cleanup) — maintaining organisation
-- Patterns 27-35 contributed by Kimal H. Djam (kimhons), 2026; pattern 36 added in this fork
+- Patterns 27-35 contributed by Kimal H. Djam (kimhons), 2026; patterns 36-39 added in this fork (37-39 from WebAIM's [Tips for Writing Clearly and Simply](https://webaim.org/blog/tips-for-writing-clearly-and-simply/), 2026-12-18)
