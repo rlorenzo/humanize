@@ -12,7 +12,7 @@ description: |
 license: MIT
 compatibility: Works with Claude Code and OpenCode. Scorer requires Python 3.14+.
 metadata:
-  version: "4.0.2"
+  version: "5.0.0"
   extends: https://github.com/blader/humanizer (MIT, synced at v5.0.0)
 allowed-tools:
   - Read
