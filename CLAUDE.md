@@ -17,7 +17,7 @@ Distributed through the plugin marketplace in `.claude-plugin/`, or by `install.
 - `humanize_anti_slop/humanize_score.py` — pattern scorer; also the hook's `--hook` mode
 - `humanize_anti_slop/burstiness_check.py` — sentence-length statistics
 - `hooks/` — `hooks.json` (auto-loaded by the plugin) and the bash wrapper
-- `rules/10-anti-slop.md` — always-on rule, copied by `install.sh` only
+- `rules/10-anti-slop.md` — always-on rule; the plugin's SessionStart hook loads it as context, `install.sh` copies it to `~/.claude/rules/`
 - `scripts/calibration/` — one-off corpus validation behind the burstiness thresholds; not shipped
 
 ## Commands

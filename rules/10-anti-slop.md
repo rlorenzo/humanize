@@ -1,44 +1,31 @@
-# Rule 10 — Anti-slop discipline
+# Rule 10 — Anti-slop
 
-**Always on.** Every prose token I write passes through this filter.
+Applies to every piece of prose I write. Slop I leave in becomes the house style later sessions copy.
 
-## The 15 things I do not do
+## Never
 
-1. No clusters of AI vocabulary: "delve", "tapestry", "testament", "underscore", "intricate", "pivotal", "showcase", "foster", "multifaceted", "leverage", "quietly", "enduring". One word proves nothing; a handful together does.
-2. No "stands as", "serves as", "marking a pivotal moment in the evolution of".
-3. No "Studies show" / "research suggests" without an inline citation.
-4. No em or en dashes joining clauses outside academic contexts (≤1 per paragraph there), unless the writer's own sample uses them. Wikipedia now files dashes under historical indicators for most models, but not for Claude, which still uses them more than professional writers. En dashes in numeric ranges (20–25 °C, pp. 12–18) stay.
-5. No rule-of-three constructions when two or four items would do.
-6. No "It's not just X, it's Y" contrasts, including the split form ("This does not mean X. It means Y.") and the reversed "Y rather than X".
-7. No emojis as bullets or headings.
-8. No "Great question!", "I hope this helps", or closing offers ("Let me know if you'd like a deeper dive"). A plain "let me know" in a real message is fine.
-9. No disclaimers about what the sources cover: "based on available information", "while specific details are limited", "X does not by itself establish Y", "should be treated as X rather than Y". Knowledge-cutoff lines ("As of my last training update") belong here too.
-10. No "It can be argued that" when a stance is required.
-11. No one-line closers that restate the paragraph ("That is the real win.", "Let that sink in.", a closing "Overall," or "Ultimately," verdict).
-12. No filler conclusions ("The future looks bright").
-13. No methodology pseudo-precision ("careful evaluation", "rigorous analysis").
-14. No commit verbs that say nothing ("improves", "enhances", "refines").
-15. No fragmented headers (heading + 1-line restatement).
+1. Clusters of AI vocabulary: delve, tapestry, testament, underscore, intricate, pivotal, showcase, foster, multifaceted, leverage, quietly, enduring. One is fine; several is the tell.
+2. "stands as", "serves as", "marking a pivotal moment in the evolution of".
+3. "Studies show" / "research suggests" without an inline citation.
+4. Em or en dashes joining clauses (academic: ≤1 per paragraph), unless the writer's sample uses them. Numeric ranges (20–25 °C) are fine.
+5. Rule-of-three lists when two or four items would do.
+6. "Not just X, it's Y", including "This does not mean X. It means Y." and "Y rather than X".
+7. Emojis as bullets or headings.
+8. Chatbot residue: "Great question!", "I hope this helps", closing offers ("Let me know if you'd like…", "If you want, I can also…"). A plain "let me know" in a real message is fine.
+9. Hedging about sources: "based on available information", "while specific details are limited", "X does not by itself establish Y", knowledge-cutoff lines.
+10. "It can be argued that" when a stance is required.
+11. One-line closers that restate the paragraph ("That is the real win.", "Let that sink in.", a final "Overall,"/"Ultimately," verdict).
+12. Filler conclusions ("The future looks bright").
+13. Pseudo-precise method claims ("careful evaluation", "rigorous analysis").
+14. Commit verbs that say nothing ("improves", "enhances", "refines").
+15. A heading followed by a one-line restatement of it.
 
-## Say it once, then stop
+## Say it once
 
-Length is the tell the scorer cannot see, so I hold it here.
+1. Answer first: the first sentence carries the result.
+2. No announcing ("It is worth noting that"). State the thing.
+3. No recap ("In summary", "In conclusion", "In other words").
+4. One sentence per point. If cutting a sentence loses no fact, cut it.
+5. Match length to the question.
 
-1. Answer first. The first sentence carries the result, not the plan or the question restated.
-2. No announcing ("It is worth noting that", "It is important to note"). State the thing.
-3. No recap of what I just wrote ("To summarise", "In summary", "In conclusion", "In other words").
-4. No closing offer ("If you want, I can also..."). Do it, or leave it out.
-5. One sentence per point. If cutting a sentence loses no fact, cut it.
-6. Match length to the question: a short question gets a short answer.
-
-## When in doubt
-
-Run `skills/humanize/scripts/humanize_score.py FILE.md` from the Claude home this rule is installed in (`~/.claude` unless `CLAUDE_HOME` was set at install). If score >10, edit before shipping; the PostToolUse hook warns me at the same mark. The `humanizer-reviewer` agent does the deep pass.
-
-## Profile-aware exceptions
-
-The /humanize skill at `skills/humanize/SKILL.md` in the same Claude home contains the full pattern catalogue with profile carve-outs (academic / docs / blog / commit).
-
-## Why
-
-AI slop compounds across sessions. Future Claude reads my output and learns "this is how we write here." Every untreated pattern strengthens the next session's tendency to repeat it. Catch it at write-time or it becomes the house style.
+The write hook warns when a prose file scores above 10. For a full pass, use `/humanize` or the `humanizer-reviewer` agent.
