@@ -42,7 +42,7 @@ from pathlib import Path
 
 # ---- Pattern definitions (35 scorable patterns) --------------------------------
 
-# Numbered as in blader/humanizer v4.0.0 (1-25, strongest first; #26 is omitted, see
+# Numbered as in blader/humanizer v5.0.0 (1-25, strongest first; #26 is omitted, see
 # below) plus this fork's extensions (27-36). Most are regexes, listed here; #7, #24,
 # #32 and the title-case half of #20 are counted by functions, listed in HEURISTICS.
 # #19 and #20 each have two parts with their own names and weights.
@@ -94,7 +94,11 @@ PATTERNS: list[Pattern] = [
             r"\b(let that sink in|read that again|that(?: is|['‘’]s) the real win|"
             r"that distinction matters|"
             r"this shows the importance of|it was a lesson in \w+)\b|"
-            r"\bthe message was clear:"
+            r"\bthe message was clear:|"
+            # A closing "Overall," or "Ultimately," verdict: the last sentence of a
+            # paragraph, restating what the paragraph already said (upstream v4.1.0).
+            r"(?:^|[.!?][\"\u201d\u2019)]?[ \t]+|\n[ \t]*\n[ \t]*)(?:Overall|Ultimately),[^.!?\n]*[.!?]"
+            r"(?=[\"\u201d\u2019)]?[ \t]*(?:\n[ \t]*\n|\n?\Z))"
         ),
         weight=1.0,
     ),
@@ -118,7 +122,12 @@ PATTERNS: list[Pattern] = [
             r"\b(let['‘’]s (dive in|explore|break this down|take a look)|"
             r"here['‘’]s what you need to know|now let['‘’]s look at|"
             r"without further ado|heads up|quick note|before I forget|"
-            r"one thing that bit me)\b|"
+            r"one thing that bit me|"
+            # "The part" standing in for a named thing (upstream v4.1.0): "the hard
+            # part is X" stages X; "the part worth sharing" points at nothing named.
+            r"the (?:hard|tricky|interesting|important|new|fun|scary|real) part (?:is|was)|"
+            r"the part (?:that matters|worth \w+|nobody (?:tells you|talks) about|"
+            r"that doesn['‘’]t))\b|"
             r"(?:^|[.!?]\s+|\n\s*)(Honestly\?|Look,|Here['‘’]s the thing|"
             r"The thing is,|Let['‘’]s be honest|Real talk)"
         ),
@@ -197,7 +206,9 @@ PATTERNS: list[Pattern] = [
             r"intricate|intricacies|interplay|garner[sed]*|pivotal|aligns? with|"
             r"enduring|enhanc(e|ed|ing|es|ement)|valuable|vibrant|"
             r"crucial|quietly|additionally|bolstered|deep dive|showcases?|showcased|"
-            r"meticulously)\b"
+            r"meticulously|multifaceted|foster|fosters|fostered)\b"
+            # "multifaceted" and the bare "foster" are on Wikipedia's mid-2026 list
+            # (Signs of AI writing, checked 2026-12-19); "fostering" stays with #15.
         ),
         weight=1.0,
     ),
@@ -318,7 +329,9 @@ PATTERNS: list[Pattern] = [
         22,
         "chatbot_residue",
         _re(
-            r"\b(I hope this helps|let me know if|here is (a|an|the)|of course!|"
+            # A plain "let me know" predates chatbots (upstream v4.1.0); the offer is the tell.
+            r"\b(I hope this helps|let me know if you(?:['‘’]d| would) like|"
+            r"here is (a|an|the)|of course!|"
             r"certainly!|you['‘’]re absolutely right|would you like (me to)?|happy to help|"
             r"want me to|should I continue|if you(?:['‘’]d like| want),? I can|"
             r"great question!|excellent point|that['‘’]s a (great|fantastic|wonderful)|"

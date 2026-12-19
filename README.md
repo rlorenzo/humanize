@@ -1,6 +1,6 @@
 # humanize
 
-> Anti-slop framework for Claude Code: skill, scorer, agent, hook, and always-on rule. Flags 36 AI-writing patterns, with separate profiles for academic, docs, blog, and commit text. Extends [blader/humanizer](https://github.com/blader/humanizer) (synced at v4.0.0).
+> Anti-slop framework for Claude Code: skill, scorer, agent, hook, and always-on rule. Flags 36 AI-writing patterns, with separate profiles for academic, docs, blog, and commit text. Extends [blader/humanizer](https://github.com/blader/humanizer) (synced at v5.0.0).
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Compatible: Claude Code](https://img.shields.io/badge/Compatible-Claude%20Code-blue)](https://claude.ai/claude-code)
@@ -12,7 +12,7 @@
 
 | Layer | Component | Triggered by |
 |---|---|---|
-| 1 | Always-on rule file at `~/.claude/rules/10-anti-slop.md` | Loaded into every session |
+| 1 | Always-on rule file at `~/.claude/rules/10-anti-slop.md` (installed by `install.sh`; the plugin does not add it) | Loaded into every session |
 | 2 | `/humanize` slash command | Manual invocation |
 | 3 | PostToolUse hook on Write/Edit | Fires automatically when Claude writes prose |
 | 4 | `humanizer-reviewer` subagent | On demand, or proactively after long drafts |
@@ -23,7 +23,7 @@ Plus four **domain profiles** (academic, docs, blog, commit) with their own carv
 
 ## What it detects (36 patterns)
 
-Inherits 26 from [blader/humanizer](https://github.com/blader/humanizer) v4.0.0, ordered strongest first in six groups: staging instead of stating (not-X-but-Y contrasts, one-line closers, staged openers), rhythm by rule (forced triads, dashes), inflation and borrowed authority, formatting by rule, leftovers from the chat, and writing for the wrong reader (a reply that re-explains context the other person already has). Summaries in [SKILL.md](SKILL.md), full text with before/after in [patterns/core.md](patterns/core.md). Upstream's no-fabrication rule and "when not to act" guardrails are adopted too.
+Inherits 26 from [blader/humanizer](https://github.com/blader/humanizer) v5.0.0, ordered strongest first in six groups: staging instead of stating (not-X-but-Y contrasts, one-line closers, staged openers), rhythm by rule (forced triads, dashes), inflation and borrowed authority, formatting by rule, leftovers from the chat, and writing for the wrong reader (a reply that re-explains context the other person already has). Summaries in [SKILL.md](SKILL.md), full text with before/after in [patterns/core.md](patterns/core.md). Upstream's "what to protect" rules come first: direct quotes are copied exactly, the writer's conclusion keeps its strength, and informal text (chats, rants, reviews) is left alone unless two unrelated tells show up together.
 
 New extensions (#27-36):
 
@@ -92,6 +92,15 @@ git clone --depth 1 https://github.com/rlorenzo/humanize.git /tmp/humanize &&
 ```
 /humanize --voice=path/to/sample-of-my-writing.md [paste]
 ```
+
+By default you get back only the finished text, ready to copy. Ask for more when you
+want it:
+
+| Ask | Result |
+|---|---|
+| "Humanize this." | The finished text, with no commentary. |
+| "Humanize this and show the edits." | The finished text, its score, and a short list of the main changes. |
+| "Review this without rewriting." | The passages worth changing and why. Files are left alone. |
 
 ### CLI scoring
 
@@ -199,14 +208,14 @@ hook takes the first new-enough interpreter it finds: `python3`, `python`, then
 `PATH`. If none is, a message at session start says so and the hook stays off until
 you install one (for example `brew install python`) and restart Claude Code.
 
-### Hooked into commit time
+### Hooked into write time
 
 The hook auto-fires after any `.md` / `.tex` Edit/Write and warns when the score exceeds 10, or when a file of at least 10 sentences has uniform sentence lengths (`sentence_cv` under its target). Tune the score with `HUMANIZE_THRESHOLD=20` in your shell.
 
 The hook stays silent to Claude otherwise, including when it fails: a scoring bug must never block a write. That silence hid a real bug once, so set `HUMANIZE_DEBUG=1` to see on stderr what it decided and why:
 
 ```bash
-$ HUMANIZE_DEBUG=1 echo '{"tool_input":{"file_path":"draft.md"}}' | ~/.claude/hooks/humanize-post-write.sh
+$ echo '{"tool_input":{"file_path":"draft.md"}}' | HUMANIZE_DEBUG=1 ~/.claude/hooks/humanize-post-write.sh
 [humanize:debug] draft.md scored 4.0 at or under threshold 10
 ```
 

@@ -124,6 +124,68 @@ def test_one_line_closer_catches_example_narration(text):
     assert hs.score_text(text)["breakdown"].get("one_line_closers", 0) >= 1
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "We cut the build to four minutes. Ultimately, the change was worth it.",
+        "The build is faster.\n\nOverall, the migration was a success.\n\nNext steps follow.",
+    ],
+)
+def test_closing_overall_or_ultimately_verdict_is_flagged(text):
+    # Upstream v4.1.0 added a paragraph-final "Overall"/"Ultimately" verdict to #2.
+    assert hs.score_text(text)["breakdown"].get("one_line_closers") == 1
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Overall, three of the five builds failed. We fixed two of them on Monday.",
+        "The overall budget is fixed, and ultimately the board decides.",
+    ],
+)
+def test_overall_mid_paragraph_is_not_a_closer(text):
+    assert "one_line_closers" not in hs.score_text(text)["breakdown"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "The hard part is the dependencies.",
+        "This post is about the part that doesn\u2019t work.",
+        "Here is the part worth sharing.",
+        "The part nobody tells you about is the cache.",
+    ],
+)
+def test_the_part_standing_in_for_a_named_thing(text):
+    # Upstream v4.1.0 added "the part" stand-ins to #4.
+    assert hs.score_text(text)["breakdown"].get("staged_runup") == 1
+
+
+def test_a_literal_part_is_not_staged():
+    text = "Upload the first part of the multipart file, then the second part."
+    assert "staged_runup" not in hs.score_text(text)["breakdown"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Let me know if you can cover the shift.", "Let me know by noon if it works."],
+)
+def test_a_plain_let_me_know_is_not_chatbot_residue(text):
+    # A plain "let me know" in a message predates chatbots (upstream v4.1.0).
+    assert "chatbot_residue" not in hs.score_text(text)["breakdown"]
+
+
+def test_a_let_me_know_offer_is_chatbot_residue():
+    text = "Let me know if you'd like a deeper dive."
+    assert hs.score_text(text)["breakdown"].get("chatbot_residue") == 1
+
+
+@pytest.mark.parametrize("text", ["A multifaceted plan.", "It will foster trust."])
+def test_current_era_ai_vocabulary(text):
+    # Wikipedia's mid-2026 list, checked 2026-12-19.
+    assert hs.score_text(text)["breakdown"].get("ai_vocabulary") == 1
+
+
 def test_en_dash_in_a_number_range_is_not_flagged():
     assert "dashes" not in hs.score_text("The survey ran 1990–2000.")["breakdown"]
 
