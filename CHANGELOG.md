@@ -13,6 +13,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [5.1.0] - 2026-12-19
+
 ### Added
 
 - **The plugin now turns on the always-on rule.** Plugins cannot install into
@@ -661,7 +663,8 @@ v4.0.0, the upstream release patterns 1-26 are synced with.
   `humanizer-reviewer` subagent, the PostToolUse hook, and `install.sh`.
 - `DETECTION_ROBUSTNESS.md`, recording what the score does and does not promise.
 
-[Unreleased]: https://github.com/rlorenzo/humanize/compare/v5.0.0...HEAD
+[Unreleased]: https://github.com/rlorenzo/humanize/compare/v5.1.0...HEAD
+[5.1.0]: https://github.com/rlorenzo/humanize/compare/v5.0.0...v5.1.0
 [5.0.0]: https://github.com/rlorenzo/humanize/compare/v4.0.2...v5.0.0
 [4.0.2]: https://github.com/rlorenzo/humanize/compare/v4.0.1...v4.0.2
 [4.0.1]: https://github.com/rlorenzo/humanize/compare/v4.0.0...v4.0.1
