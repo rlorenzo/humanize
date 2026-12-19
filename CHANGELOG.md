@@ -13,6 +13,46 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **Re-synced patterns 1-26 with blader/humanizer v5.0.0** (was v4.0.0, by way of
+  v4.1.0). `patterns/core.md` carries the new upstream text. Pattern numbers and names
+  are unchanged.
+- **Breaking: `/humanize` on pasted text now returns only the finished rewrite**, ready
+  to copy (upstream v5.0.0). The first draft, self-audit, score and change list appear
+  only when you ask to see the edits. "Review only" gives feedback without rewriting.
+  File mode is unchanged.
+- **New "what to protect" rules come before every pattern** (upstream v5.0.0): copy
+  direct quotes exactly, keep the writer's conclusion at its original strength, and
+  keep requests, deadlines and anything the reader needs to act. The draft check now
+  compares quotes character by character and re-checks arithmetic.
+- **Informal text is left alone** (upstream v4.1.0). Chats, comments, rants and reviews
+  keep their lowercase, abbreviations and fragments. A lone tell is not enough there;
+  it takes two unrelated tells or a chatbot wrapper.
+- **The scorer no longer counts a plain "let me know if"** as chatbot residue. Only the
+  offer ("let me know if you'd like...") is counted, since a plain "let me know"
+  predates chatbots (upstream v4.1.0).
+- **The always-on rule follows Wikipedia's current "Signs of AI writing".** The
+  vocabulary list adds mid-2026 words (multifaceted, foster, leverage, showcase) and is
+  framed as clusters. The disclaimer rule now names the current hedging disclaimers
+  ("based on available information", "does not by itself establish"). Wikipedia lists
+  knowledge-cutoff lines as historical now. Dashes stay banned because Wikipedia still
+  finds Claude using them more than professional writers.
+
+### Added
+
+- **Scorer: a closing "Overall," or "Ultimately," verdict** at the end of a paragraph
+  counts under #2 (upstream v4.1.0).
+- **Scorer: "the part" standing in for a named thing** ("the hard part is", "the part
+  worth sharing", "the part nobody tells you about") counts under #4 (upstream v4.1.0).
+- **Scorer: "multifaceted" and "foster"** join the #12 vocabulary list, from
+  Wikipedia's mid-2026 list.
+
+### Fixed
+
+- **README: the `HUMANIZE_DEBUG` example set the variable on `echo`**, not on the hook,
+  so it printed nothing. The heading "Hooked into commit time" now says write time.
+
 ## [4.0.2] - 2026-11-20
 
 ### Fixed
