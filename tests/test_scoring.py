@@ -546,13 +546,19 @@ def _bin_with(tmp_path: Path, pythons: dict[str, str]) -> dict[str, str]:
             (bindir / name).chmod(0o755)
         else:
             (bindir / name).symlink_to(target)
-    return {**os.environ, "PATH": str(bindir)}
+    # An empty HOME, so a rule the developer installed in ~/.claude/rules does not
+    # change what the SessionStart hook prints.
+    home = tmp_path / "home"
+    home.mkdir()
+    env = {**os.environ, "PATH": str(bindir), "HOME": str(home)}
+    env.pop("HUMANIZE_RULE", None)
+    return env
 
 
-def _run_hook(env: dict[str, str], stdin: str, *args: str):
+def _run_hook(env: dict[str, str], stdin: str, *args: str, hook: Path = HOOK):
     bash = shutil.which("bash")
     return subprocess.run(
-        [bash, str(HOOK), *args], input=stdin, capture_output=True, text=True, env=env
+        [bash, str(hook), *args], input=stdin, capture_output=True, text=True, env=env
     )
 
 
@@ -580,8 +586,49 @@ def test_session_start_warns_the_user_when_python_is_too_old(tmp_path):
     assert "3.14" in msg and "3.9.6 (python3)" in msg
 
 
-def test_session_start_is_silent_when_python_is_new_enough(tmp_path):
+def test_session_start_sends_no_python_warning_when_python_is_new_enough(tmp_path):
     env = _bin_with(tmp_path, {"python3": sys.executable})
+    proc = _run_hook(env, "{}", "--session-start")
+    assert proc.returncode == 0
+    assert "systemMessage" not in json.loads(proc.stdout)
+
+
+# ---- SessionStart: the always-on rule, which a plugin cannot put in ~/.claude/rules
+
+
+RULE = REPO / "rules" / "10-anti-slop.md"
+
+
+def test_session_start_loads_the_rule_as_context(tmp_path):
+    env = _bin_with(tmp_path, {"python3": sys.executable})
+    proc = _run_hook(env, "{}", "--session-start")
+    assert proc.returncode == 0
+    out = json.loads(proc.stdout)["hookSpecificOutput"]
+    assert out["hookEventName"] == "SessionStart"
+    # Byte for byte, quotes and non-ASCII included: the escaping is hand-rolled bash.
+    assert out["additionalContext"] == RULE.read_text(encoding="utf-8").rstrip("\n")
+
+
+def test_session_start_sends_the_rule_and_the_python_warning_together(tmp_path):
+    proc = _run_hook(_bin_with(tmp_path, {"python3": "old"}), "{}", "--session-start")
+    out = json.loads(proc.stdout)
+    assert "3.14" in out["systemMessage"]
+    assert out["hookSpecificOutput"]["additionalContext"].startswith("# Rule 10")
+
+
+@pytest.mark.parametrize("value", ["off", "OFF", "0", "false", "no"])
+def test_session_start_skips_the_rule_when_turned_off(tmp_path, value):
+    env = {**_bin_with(tmp_path, {"python3": sys.executable}), "HUMANIZE_RULE": value}
+    proc = _run_hook(env, "{}", "--session-start")
+    assert proc.returncode == 0
+    assert proc.stdout == ""
+
+
+def test_session_start_skips_the_rule_when_already_installed(tmp_path):
+    env = _bin_with(tmp_path, {"python3": sys.executable})
+    rules = Path(env["HOME"]) / ".claude" / "rules"
+    rules.mkdir(parents=True)
+    (rules / "10-anti-slop.md").write_text("installed copy\n")
     proc = _run_hook(env, "{}", "--session-start")
     assert proc.returncode == 0
     assert proc.stdout == ""
@@ -852,3 +899,36 @@ def test_short_title_and_long_subheadings_are_not_flagged():
 @pytest.mark.parametrize("text", ["We sold 15% more tickets.", "Thanks, that helps."])
 def test_specific_quantities_are_not_vague(text):
     assert "vague_quantities" not in hs.score_text(text)["breakdown"]
+
+
+def _hook_with_rule(tmp_path: Path, rule: str | None) -> Path:
+    """A copy of the hook in its own plugin tree, with the given rule text (or none)."""
+    hooks = tmp_path / "plugin" / "hooks"
+    hooks.mkdir(parents=True)
+    hook = hooks / HOOK.name
+    shutil.copy(HOOK, hook)
+    if rule is not None:
+        rules = tmp_path / "plugin" / "rules"
+        rules.mkdir()
+        (rules / RULE.name).write_bytes(rule.encode("utf-8"))
+    return hook
+
+
+def test_session_start_escapes_the_rule_for_json(tmp_path):
+    # The real rule has no backslashes, tabs or CRs; these exercise json_escape.
+    rule = 'a "quote", a back\\slash \\n, a\ttab,\r\nCRLF, and “curly” — text\n'
+    hook = _hook_with_rule(tmp_path, rule)
+    env = _bin_with(tmp_path, {"python3": sys.executable})
+    proc = _run_hook(env, "{}", "--session-start", hook=hook)
+    assert proc.returncode == 0
+    ctx = json.loads(proc.stdout)["hookSpecificOutput"]["additionalContext"]
+    assert ctx == rule.replace("\r", "").rstrip("\n")
+
+
+def test_session_start_is_silent_when_the_rule_file_is_missing(tmp_path):
+    hook = _hook_with_rule(tmp_path, None)
+    env = {**_bin_with(tmp_path, {"python3": sys.executable}), "HUMANIZE_DEBUG": "1"}
+    proc = _run_hook(env, "{}", "--session-start", hook=hook)
+    assert proc.returncode == 0
+    assert proc.stdout == ""
+    assert "no readable rule file" in proc.stderr

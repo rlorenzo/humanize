@@ -12,7 +12,7 @@
 
 | Layer | Component | Triggered by |
 |---|---|---|
-| 1 | Always-on rule file at `~/.claude/rules/10-anti-slop.md` (installed by `install.sh`; the plugin does not add it) | Loaded into every session |
+| 1 | Always-on rule, `rules/10-anti-slop.md` (the plugin loads it at session start; `install.sh` copies it to `~/.claude/rules/`) | Loaded into every session |
 | 2 | `/humanize` slash command | Manual invocation |
 | 3 | PostToolUse hook on Write/Edit | Fires automatically when Claude writes prose |
 | 4 | `humanizer-reviewer` subagent | On demand, or proactively after long drafts |
@@ -58,7 +58,9 @@ WebAIM's other tips (logical order, lists and tables, reading aloud, rewriting i
 ```
 
 The plugin registers the skill, the `humanizer-reviewer` subagent, and the PostToolUse
-hook automatically. To add the optional always-on rule, run `install.sh` too.
+hook automatically. Its SessionStart hook also loads the always-on rule into every
+session. Set `HUMANIZE_RULE=off` to leave the rule out. If `install.sh` already put a
+copy in `~/.claude/rules/`, the plugin skips its own so the rule never loads twice.
 
 ## Install (Claude Code, file-based)
 
@@ -266,7 +268,7 @@ The blader/humanizer skill is excellent but **passive only**: Claude only humani
 
 `humanize` closes the loop:
 
-- The **rule** in `~/.claude/rules/10-anti-slop.md` puts the directive into every session prompt.
+- The **rule** (`rules/10-anti-slop.md`) puts the directive into every session prompt.
 - The **hook** catches AI patterns at write-time, before they're committed.
 - The **scorer** gives a number you can grep in CI and pre-commit.
 - The **subagent** does the heavy review on demand.

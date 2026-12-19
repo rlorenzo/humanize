@@ -13,6 +13,15 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **The plugin now turns on the always-on rule.** Plugins cannot install into
+  `~/.claude/rules/`, so until now the rule loaded only for people who also ran
+  `install.sh`. The plugin's SessionStart hook now adds `rules/10-anti-slop.md` to
+  every session as context. Set `HUMANIZE_RULE=off` to leave it out. The hook skips
+  it when `~/.claude/rules/10-anti-slop.md` exists, so an `install.sh` copy is not
+  loaded twice.
+
 ## [5.0.0] - 2026-12-19
 
 ### Changed

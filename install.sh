@@ -4,7 +4,8 @@
 #
 # Prefer the plugin install when you can (see README § Install) — it registers
 # the hook automatically. This script remains for file-based installs and for
-# the always-on rule, which the plugin system does not manage.
+# a rule file in ~/.claude/rules/ (the plugin loads the same rule as session
+# context instead, and skips it when this copy exists).
 
 set -e
 

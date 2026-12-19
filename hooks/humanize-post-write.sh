@@ -16,9 +16,10 @@
 # With --json (used by the plugin's status-line mod) it prints the score of
 # every prose file it scores, not only those over the threshold.
 #
-# With --session-start it is the SessionStart hook instead: it scores nothing,
-# and prints a systemMessage for the user when no Python 3.14+ is found, since
-# the PostToolUse side has to stay silent and would otherwise just do nothing.
+# With --session-start it is the SessionStart hook instead: it scores nothing.
+# It loads rules/10-anti-slop.md as session context (HUMANIZE_RULE=off skips
+# it), and prints a systemMessage for the user when no Python 3.14+ is found,
+# since the PostToolUse side has to stay silent and would otherwise do nothing.
 
 set -u
 
@@ -50,13 +51,47 @@ find_python() {
     return 1
 }
 
+# Escape a string for a JSON string literal. Pure bash (3.2-safe), because this
+# runs before we know there is a Python to do it. The rule file holds no other
+# control characters; non-ASCII text is valid in JSON as it is.
+json_escape() {
+    local s="$1"
+    s="${s//\\/\\\\}"
+    s="${s//\"/\\\"}"
+    s="${s//$'\t'/\\t}"
+    s="${s//$'\r'/}"
+    s="${s//$'\n'/\\n}"
+    printf '%s' "$s"
+}
+
 if [[ "${1:-}" == "--session-start" ]]; then
     cat >/dev/null
+    # The JSON object's members, comma-joined as they are added.
+    fields=""
     if ! find_python; then
         found="no Python found"
         [[ -n "$PY_FOUND" ]] && found="found only Python $PY_FOUND"
-        printf '{"systemMessage": "humanize: prose scoring after Edit/Write is off. It needs Python 3.14 or newer on PATH (%s). Install one (macOS: brew install python; Windows: winget install Python.Python.3.14; Linux: your package manager or uv python install 3.14), then restart Claude Code."}\n' "$found"
+        fields="\"systemMessage\": \"humanize: prose scoring after Edit/Write is off. It needs Python 3.14 or newer on PATH ($(json_escape "$found")). Install one (macOS: brew install python; Windows: winget install Python.Python.3.14; Linux: your package manager or uv python install 3.14), then restart Claude Code.\""
     fi
+    # The always-on rule. Plugins cannot install into ~/.claude/rules/, so the
+    # plugin loads it as session context instead. Skipped when a copy is already
+    # there (install.sh put it in; loading it twice wastes context), and when the
+    # user sets HUMANIZE_RULE=off.
+    RULE="$SCRIPT_DIR/../rules/10-anti-slop.md"
+    case "$(printf '%s' "${HUMANIZE_RULE:-}" | tr '[:upper:]' '[:lower:]')" in
+        off | 0 | false | no) rule_off=1 ;;
+        *) rule_off=0 ;;
+    esac
+    if [[ "$rule_off" -eq 1 ]]; then
+        [[ -n "${HUMANIZE_DEBUG:-}" ]] && echo "[humanize:debug] rule off (HUMANIZE_RULE)" >&2
+    elif [[ -e "${HOME:-}/.claude/rules/10-anti-slop.md" ]]; then
+        [[ -n "${HUMANIZE_DEBUG:-}" ]] && echo "[humanize:debug] rule already in ~/.claude/rules; not loading it again" >&2
+    elif [[ -f "$RULE" && -r "$RULE" ]]; then
+        fields="${fields:+$fields, }\"hookSpecificOutput\": {\"hookEventName\": \"SessionStart\", \"additionalContext\": \"$(json_escape "$(<"$RULE")")\"}"
+    else
+        [[ -n "${HUMANIZE_DEBUG:-}" ]] && echo "[humanize:debug] no readable rule file at $RULE" >&2
+    fi
+    [[ -n "$fields" ]] && printf '{%s}\n' "$fields"
     exit 0
 fi
 
