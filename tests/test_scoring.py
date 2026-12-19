@@ -634,6 +634,26 @@ def test_session_start_skips_the_rule_when_already_installed(tmp_path):
     assert proc.stdout == ""
 
 
+def test_session_start_skips_the_rule_on_resume_only(tmp_path):
+    # A resumed session already carries the rule; a compacted one may have lost it.
+    env = _bin_with(tmp_path, {"python3": sys.executable})
+    resumed = _run_hook(env, '{"session_id": "x", "source": "resume"}', "--session-start")
+    assert resumed.returncode == 0
+    assert resumed.stdout == ""
+    for source in ("startup", "clear", "compact"):
+        proc = _run_hook(env, f'{{"source":"{source}"}}', "--session-start")
+        assert "additionalContext" in json.loads(proc.stdout)["hookSpecificOutput"]
+
+
+def test_session_start_still_warns_about_python_on_resume(tmp_path):
+    # Skipping the rule on resume must not swallow the missing-Python warning.
+    env = _bin_with(tmp_path, {"python3": "old"})
+    proc = _run_hook(env, '{"source": "resume"}', "--session-start")
+    out = json.loads(proc.stdout)
+    assert "3.14" in out["systemMessage"]
+    assert "hookSpecificOutput" not in out
+
+
 # ---- Hook guardrails: size cap and the debug channel ---------------------------
 
 

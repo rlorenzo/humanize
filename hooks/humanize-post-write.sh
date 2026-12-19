@@ -18,8 +18,9 @@
 #
 # With --session-start it is the SessionStart hook instead: it scores nothing.
 # It loads rules/10-anti-slop.md as session context (HUMANIZE_RULE=off skips
-# it), and prints a systemMessage for the user when no Python 3.14+ is found,
-# since the PostToolUse side has to stay silent and would otherwise do nothing.
+# it, and a resumed session already has it), and prints a systemMessage for
+# the user when no Python 3.14+ is found, since the PostToolUse side has to
+# stay silent and would otherwise do nothing.
 
 set -u
 
@@ -65,7 +66,11 @@ json_escape() {
 }
 
 if [[ "${1:-}" == "--session-start" ]]; then
-    cat >/dev/null
+    # "source" is startup, resume, clear or compact.
+    SOURCE_RESUME=0
+    case "$(tr -d ' \t\r\n')" in
+        *'"source":"resume"'*) SOURCE_RESUME=1 ;;
+    esac
     # The JSON object's members, comma-joined as they are added.
     fields=""
     if ! find_python; then
@@ -75,8 +80,9 @@ if [[ "${1:-}" == "--session-start" ]]; then
     fi
     # The always-on rule. Plugins cannot install into ~/.claude/rules/, so the
     # plugin loads it as session context instead. Skipped when a copy is already
-    # there (install.sh put it in; loading it twice wastes context), and when the
-    # user sets HUMANIZE_RULE=off.
+    # there (install.sh put it in; loading it twice wastes context), on resume
+    # (the session carries it from when it started; compact and clear may not),
+    # and when the user sets HUMANIZE_RULE=off.
     RULE="$SCRIPT_DIR/../rules/10-anti-slop.md"
     case "$(printf '%s' "${HUMANIZE_RULE:-}" | tr '[:upper:]' '[:lower:]')" in
         off | 0 | false | no) rule_off=1 ;;
@@ -84,6 +90,8 @@ if [[ "${1:-}" == "--session-start" ]]; then
     esac
     if [[ "$rule_off" -eq 1 ]]; then
         [[ -n "${HUMANIZE_DEBUG:-}" ]] && echo "[humanize:debug] rule off (HUMANIZE_RULE)" >&2
+    elif [[ "$SOURCE_RESUME" -eq 1 ]]; then
+        [[ -n "${HUMANIZE_DEBUG:-}" ]] && echo "[humanize:debug] resumed session already has the rule" >&2
     elif [[ -e "${HOME:-}/.claude/rules/10-anti-slop.md" ]]; then
         [[ -n "${HUMANIZE_DEBUG:-}" ]] && echo "[humanize:debug] rule already in ~/.claude/rules; not loading it again" >&2
     elif [[ -f "$RULE" && -r "$RULE" ]]; then
